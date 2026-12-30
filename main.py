@@ -1,9 +1,18 @@
 from fastapi import FastAPI, HTTPException
 from lector import Pagina, leer_paginas
+from pydantic import BaseModel, Field
+from buscador import Buscador
+from fragmentos import crear_fragmentos, Fragmento
 
 app = FastAPI()
 
+class Consulta(BaseModel):
+    pregunta: str = Field(min_length=1)
+    cantidad: int = Field(default=1, ge=1, le=3)
+
+
 paginas = leer_paginas("documentos/oso_andino.pdf")
+buscador = Buscador(crear_fragmentos(paginas, 300))
 
 @app.get("/")
 def hola_mundo() -> dict[str, str]:
@@ -19,3 +28,7 @@ def obtener_pagina(numero: int) -> Pagina:
         if pagina.numero == numero:
             return pagina
     raise HTTPException(status_code=404, detail="Página no encontrada")
+
+@app.post("/buscar")
+def buscar(consulta: Consulta) -> list[Fragmento]:
+    return buscador.buscar(consulta.pregunta, consulta.cantidad)
